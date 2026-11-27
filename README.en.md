@@ -1,7 +1,9 @@
 # dsh-synced-tabs
 
-> Session tabs for the DeepSeek Harness (DSH) Web GUI: every conversation you have opened becomes an explicit
-> set of tabs that is **shared across all devices attached to the same host**.
+> Start a conversation on your phone, go back to your laptop, and DSH leaves you hunting for it again in a list
+> of hundreds of sessions. This tab strip gives every device on the same host **one shared "what is open right
+> now" set**: a session opened anywhere shows up everywhere within seconds and is one click away — with each tab
+> showing whether it is running, waiting for your answer, or finished unread.
 
 [中文](README.md) · MIT · Requires DSH `>= 0.2.0-rc.2` (peer floor; per-version results in [COMPATIBILITY.md](COMPATIBILITY.md))
 
@@ -11,10 +13,13 @@
 
 ## What it solves
 
-- **Too many sessions.** DSH opens conversations from the left sidebar; once you switch away there is no
-  view of "which ones do I have open". This gives you a tab strip.
-- **Multiple devices.** A tab closed on your desktop should not stay open on your phone, and a session opened
-  on your phone should show up on the desktop within seconds. The tab set is shared state, not a local view.
+- **You lose the session when you change devices.** DSH's "opened" state lives in one browser, so a conversation
+  you started on your phone has to be hunted down again on your laptop, in a sidebar of hundreds. This turns it
+  into a **cross-device shared tab set**: a tab opened on one device and closed on another is consistent
+  everywhere within seconds.
+- **Several windows, no idea which one is running.** Once you have a few sessions going, finding out which is
+  still running, which is waiting for you and which finished unread means clicking through them. Each tab
+  carries a status dot, and the drawer trigger carries an aggregate one.
 - **Phones.** Touch has no hover, and squeezing a tab strip into the top edge makes titles unreadable and
   targets unmissable. On narrow viewports the bar collapses to "current session + drawer" and moves to the
   bottom of the screen.
