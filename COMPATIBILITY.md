@@ -56,6 +56,8 @@ ResizeObserver 不回调，`--dsh-tabs-h` 会停在首帧的 9px（框架 `paddi
 或完成登录让工作区可见后，回调触发并校正为 37px / 77px。欢迎页在时横条不可见，所以用户看到的是校正后
 的状态；正常已登录启动也不会经过这段隐藏期。如果要更稳，可在 `visibilitychange` 时补一次重测（本次未做）。
 
+**现场验收（2026-11-29）**：另一台 Desktop 从 npm 升级到 `0.4.2` 后，标签栏在原生标题栏/菜单下方正常显示、无重叠（用户确认）；该机器的 OS 与 DSH 版本未采集，因此不计入上面的逐版本读数。
+
 **Desktop 部署**：打包版 Desktop 用自带的 Host 和 `$DSH_HOME/profiles/desktop`，不自动跟随 Windows
 Web 宿主 5001 的插件更新；修复要装进那个 profile（本次验证用的就是这条路径）。另：Windows Web 宿主
 （profile 链接本仓库、端口 5001）在 `client.js` 换入后，boot HTML 的插件组 rev 从
