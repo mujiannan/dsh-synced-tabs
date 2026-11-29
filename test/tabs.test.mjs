@@ -1202,6 +1202,39 @@ test('P2-4：窄屏横条挪到底部，顶部整条让给宿主（宿主的侧�
   );
 });
 
+test('P2-7：桌面端横条落到原生 caption strip 下面，且框架 padding 补上 strip + 横条', () => {
+  const css = /const CSS = \[([\s\S]*?)\]\.join\(''\)/.exec(SOURCE)[1];
+  // 上沿的内缩要同时进绝对定位的横条和框架 padding：只改一半会得到「横条下移、内容仍顶在 strip 末端」。
+  assert.ok(
+    css.includes("'[data-dsh-tabs]{box-sizing:border-box;--dsh-tabs-top:0px;padding-top:calc(var(--dsh-tabs-top) + var(--dsh-tabs-h,38px))}'"),
+    '框架避让必须把 --dsh-tabs-top 和横条高度一起算进 padding-top',
+  );
+  assert.ok(
+    css.includes('.dshtabs{position:absolute;top:var(--dsh-tabs-top,0px);'),
+    '横条上沿必须由 --dsh-tabs-top 决定（浏览器里 0，桌面端是 caption 高度）',
+  );
+  // Windows 的 strip 高度由桌面端 preload 写成 --dsh-windows-titlebar-height；macOS 由宿主布局公布
+  // --dsh-frame-top-clearance。两个都没有（浏览器）时落到 0。
+  assert.ok(
+    css.includes("'[data-dsh-tabs]{--dsh-tabs-top:var(--dsh-windows-titlebar-height,var(--dsh-frame-top-clearance,0px))}'"),
+    '桌面端必须读宿主公布的两条 strip 变量，浏览器回落到 0',
+  );
+  // 宿主 `[data-windows-titlebar] .frame` 的 padding-top 是 0,2,0：我们的桌面规则要更高才能生效。
+  assert.ok(
+    css.includes("'html[data-windows-titlebar] [data-dsh-tabs]{padding-top:calc(var(--dsh-tabs-top) + var(--dsh-tabs-h,38px))}'"),
+    'Windows 上必须用更高特异性的规则盖过宿主的 .frame padding-top',
+  );
+  // 宽屏规则必须在窄屏覆盖之前，且断点由 NARROW_PX 推出（不能另写 768）；同时要排在通用规则之后——
+  // `--dsh-tabs-top` 的默认值与宽屏覆盖都是 0,1,0，同特异性靠源码顺序决胜。
+  const genericTop = css.indexOf("'[data-dsh-tabs]{box-sizing:border-box;--dsh-tabs-top:0px;");
+  const wideRule = css.indexOf("'@media (min-width:' + (NARROW_PX + 1) + 'px){'");
+  const narrowRule = css.indexOf('@media (max-width:');
+  assert.ok(genericTop >= 0, '通用规则必须给出 --dsh-tabs-top 的浏览器默认值 0px');
+  assert.ok(wideRule >= 0, '宽屏桌面规则必须用 NARROW_PX + 1 拼断点');
+  assert.ok(wideRule > genericTop, '宽屏桌面规则必须排在通用规则之后（同特异性靠顺序生效）');
+  assert.ok(wideRule < narrowRule, '宽屏桌面规则要排在窄屏覆盖之前，窄屏块仍在最后');
+});
+
 test('P2-2：当前会话不在集合里时（别的设备把它的标签关了），窄屏仍有一个只读标题兜底', async () => {
   const server = fakeServer();
   const sessions = { A: row('A'), B: row('B') };

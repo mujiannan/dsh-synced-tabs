@@ -1,6 +1,6 @@
 {
   "name": "dsh-synced-tabs",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "Start a DSH session on your phone, pick it up on your laptop: one shared tab set of open sessions across every device on the same DeepSeek Harness (DSH) host, with running/waiting/unread status dots and a phone-first bottom bar.",
   "exports": {

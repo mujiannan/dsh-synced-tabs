@@ -48,7 +48,9 @@
 dsh plugin --profile web add dsh-synced-tabs
 ```
 
-Reload the page (or let the host reload plugins) and the tab strip appears at the top of the Web GUI. To remove:
+Reload the page (or let the host reload plugins) and the tab strip appears at the top of the Web GUI.
+In Desktop it sits below the window's native title bar — the Windows menu/window buttons or the macOS
+traffic lights — instead of overlapping them. To remove:
 
 ```bash
 dsh plugin --profile web remove dsh-synced-tabs

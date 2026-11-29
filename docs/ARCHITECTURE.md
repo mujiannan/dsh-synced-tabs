@@ -44,6 +44,14 @@
 框架节点是 `grid` + `height:100%` + `overflow:hidden`，content-box 下加 padding 会把底部悄悄裁掉。
 `--dsh-tabs-h` 由 `ResizeObserver` 量自己的真实高度写入，不写死数字。
 
+桌面端多一段窗口 chrome：Windows Desktop 用原生层画 40px caption（`data-windows-titlebar`，高度写成
+`--dsh-windows-titlebar-height`），macOS 是 48px 交通灯条（`--dsh-frame-top-clearance`，全屏 20px）。
+这两条 strip 不是 DOM，横条不能压上去。宽屏下横条上沿设成 `--dsh-tabs-top`（Windows 取标题栏高度，
+macOS 取 clearance，浏览器为 0），框架 `padding-top` 同步改成 `strip + --dsh-tabs-h`；窄屏横条在底部，
+不套这段（否则顶部空一截、底部又占一条）。Windows 上宿主 `[data-windows-titlebar] .frame` 的
+`padding-top` 特异性是 0,2,0，插件的桌面规则要到 0,2,1 才盖得住——只下移横条、不补框架 padding 的话，
+内容会被横条盖住。已在 Windows Desktop `0.2.2-rc.5` 真机验证（见 COMPATIBILITY.md）。
+
 失败必须可见：拿不到宿主服务就降级为 no-op 并 `console.warn`；端点 404/405 退回本设备本地模式，
 **同一原因只告警一次**；恢复后按队列补发。
 
@@ -128,8 +136,9 @@ DSH 的 `dsh-client-modules` 只读 `exports["./client"]`，`dsh.client` 没有�
 - **关掉最后一个标签**：主视图仍停在那条会话上（`clearMain` 不是公开接缝）。刷新后它按「主区会话一定
   在标签集合里」的不变量重新加回。要彻底收起一条会话，先切到别的会话再关它的标签。
 - **多写者**：见 §3 末段。
-- **桌面端**：`data-windows-titlebar` 不由 Web 侧任何代码写入；桌面端已有更高特异性的占位规则会盖过本
-  插件，当前不支持，等宿主稳定后再定。
+- **桌面端**：横条按宿主公布的 caption 高度让位（§2），不再压原生标题栏/菜单。Windows Desktop
+  `0.2.2-rc.5` 已真机验证（横条 `y=40`、框架 `padding-top:77px`、原生菜单在 0–40 无重叠）；
+  macOS、全屏和其他 Desktop 版本未验证。读数见 COMPATIBILITY.md §「桌面端 caption strip」。
 - **滚轮横滚**：只处理竖向占主导的滚轮，不拦默认行为、不与横向手势和 Shift/Ctrl 叠加。宿主若改成页面
   可纵向滚动，需要换原生监听（`passive:false`）并补一条实测。
 

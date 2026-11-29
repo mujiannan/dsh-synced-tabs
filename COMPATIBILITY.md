@@ -4,6 +4,8 @@
 
 | DSH 版本 | 结果 | 日期 | 备注 |
 |---|---|---|---|
+| `0.2.2-rc.5`（Desktop） | 桌面端通过（真实 Desktop，Windows x64） | 2026-11-29 | DSH Desktop `0.2.2-rc.5`（官方 Windows 安装包，Electron 44.7.0，Windows 11 24H2）+ 本插件 0.4.2（真实 Desktop 验收时用 0.4.1 工作树 + 同一份修复的本地 tarball；发布版与它只差 `version`；临时 `DSH_HOME`、tarball 装入 `profiles/desktop`）：`data-windows-titlebar` + 40px；横条 **`x=0 y=40 w=1260 h=37`**、框架 `padding-top:77px`、内容从 77 起；原生 `Application` / `Edit` 菜单与窗口按钮独占 0–40，无重叠。Web 回归 `npm test` **76/76**。读数见下节 |
+| `0.2.2-rc.2` | 桌面端 DOM 模拟通过（真机见 0.2.2-rc.5） | 2026-11-29 | 浏览器实例 8897 手工设置 `data-windows-titlebar`/`data-platform` 复核 CSS：Web `top:0`、Windows `top:40 / padding:76`、macOS `top:48 / padding:84`。 |
 | `0.2.1-rc.2` | 通过（P2-5 入口左移 + 抽屉不盖横条） | 2026-11-09 | 真实实例 8897 + headless Chrome（390×844，DPR 2，touch）：入口 `.dshtabs-menu` 矩形 **`x=8 y=797 w=45 h=47`**（横条最左、贴底边），当前标签从 `x=59` 起；点开后 `.dshtabs-sheet` **`y=462 h=334 bottom=796`**、`.dshtabs-scrim` **`h=796 bottom=796`**，两者都停在横条上沿（横条 796–844 保持可点，`elementFromPoint(195,820)` 命中 `dshtabs-tab`）；`aria-expanded` 由 `false → true` 且按钮背景变为 `interactive-bg-active`；头部的 `.dshtabs-sheet-close`（**44×36**）点击后面板消失、`aria-expanded=false`、焦点回到 `dshtabs-menu`。离线 `npm test` **74/74** |
 | `0.2.1-rc.2` | 通过（P2-4 窄屏横条贴底） | 2026-11-09 | 真实实例 8897 + headless Chrome 143（CDP 390×844 与 1280×900）：窄屏 `.dshtabs` 矩形 **`x=0 y=796 w=390 h=48`（贴底，底边 = 视口底边）**、框架 `padding-top: 0px` / `padding-bottom: 48px`、`documentElement.scrollHeight = 844 = innerHeight`；1280px 下横条仍在顶部（`y=0 h=37`、`padding-top: 37px`、`padding-bottom: 0`），与改之前逐项一致。离线 `npm test` **71/71**。动机与宿主读数见下文 §「DSH 0.2.2 的响应式侧边栏」 |
 | `0.2.2-rc.1` | 通过（P2-6 软键盘不再留空白） | 2026-11-10 | 真机 **Android 13 / vivo V2046A**（360×649, DPR 3）+ 诊断代理注入覆盖层：开键盘前 `ih=649`、横条 `y601 h48 b649`；点输入框开键盘后，未加 `interactive-widget` 时布局视口仍是 649、可视视口被平移，横条与键盘之间露出一条空白；插件补上 `interactive-widget=resizes-content` 后 → **`ih=378`、`html/body/#root=378`、横条 `y330 h48 b378`**，紧贴键盘、空白消失。离线 `npm test` **75/75** |
@@ -16,6 +18,50 @@
 | `0.2.1-rc.2` | 未验证 | 2026-10-17 | 只做了无头 Chrome 的只读 DOM 复核：横条 `top=0/h=37`、框架 `padding-top:37px` 且 `--dsh-tabs-h:37px`、三列 `top` 全 37、状态点 `data-kind="idle"`、刷新后标签恢复、控制台零 `[dsh-synced-tabs]` 警告（P0-1/9/10/11 与加载链路）；**交互项 P0-2/3/5/7/8/12 未测** |
 | `0.2.0-rc.2` | 降级通过 | 2026-10-09 | 见下：P0-1…P0-12 逐条实测过；只有 P0-4「关最后一个标签」按 §三 的缺失接缝路径降级 |
 | `0.1.7-rc.1` | 未验证 | — | 三个参考项目共同锚定的宿主契约下限，未来若要放宽 peer 范围需先在此版本实测 |
+
+## 桌面端 caption strip（2026-11-29，真实 Desktop + DOM 模拟）
+
+**背景**：DSH Desktop 在窗口顶部用原生层画一条 caption。Windows 是 40px（`data-windows-titlebar`，
+高度写成 `--dsh-windows-titlebar-height: 40px`）：左侧固定宿主的侧边栏/新建按钮，中间从
+`--dsh-windows-menu-start: 84px` 起是 Electron 应用菜单的文字，右侧是窗口按钮；macOS 是 48px 交通灯条
+（`--dsh-frame-top-clearance`，全屏 20px）。这些都不是 DOM，也压不进去。插件原来的横条
+`position:absolute; top:0` 正好落在同一条 strip 上，原生菜单文字因此叠在标签文字上。
+
+**修复**：宽屏（`min-width: 768px`）下横条上沿取 `--dsh-tabs-top`——Windows 用标题栏高度，macOS 用
+clearance，浏览器为 0；框架 `padding-top` 同步改成 strip + 横条。窄屏横条仍在底部，不套这段。
+Windows 上宿主的 `[data-windows-titlebar] .frame { padding-top }` 特异性是 0,2,0，插件用
+`html[data-windows-titlebar] [data-dsh-tabs]`（0,2,1）盖过它；不补这条的话横条下移后内容会被盖住。
+
+**真机读数**（Windows 11 24H2 10.0.26100，DSH Desktop `0.2.2-rc.5`，Electron 44.7.0）：
+用官方 Windows x64 安装包临时装到系统临时目录（验完卸载），临时 `DSH_HOME`，把本插件 0.4.2（代码与验收用 0.4.1+修复 tarball 相同，仅 `version` 变化）的 tarball
+用 `dsh plugin --profile desktop add` 装进 `profiles/desktop`；CDP 读 DOM，`winapp ui screenshot`
+取窗口图。
+
+| 读数 | 值 |
+|---|---|
+| 窗口 / 页面 | 1276×828 窗口，web 视口 1260×820 |
+| html 属性/变量 | `data-windows-titlebar`、`data-platform="win32"`、`--dsh-windows-titlebar-height: 40px` |
+| 横条 `.dshtabs` | **`x=0 y=40 w=1260 h=37`** |
+| 框架 `--dsh-tabs-top` / `--dsh-tabs-h` | 40px / 37px |
+| 框架 `padding-top` | **77px**（= 40 + 37） |
+| 侧边栏 / 主区内容起点 | 77px |
+| 原生菜单 | `Application` / `Edit` 在 0–40；截图里横条完全在它下面，菜单与窗口按钮无遮挡 |
+
+同一份 CSS 在浏览器实例 8897 上的 DOM 模拟（无桌面属性 / Windows 40px / macOS 48px）也复核过：
+`top` 分别为 0 / 40 / 48，`padding-top` 分别为 36 / 76 / 84，Web 侧与改动前一致。离线 `npm test`
+**76/76**。
+
+**一个已观测的边界**：Desktop 启动时欢迎页会盖住工作区；工作区页面在 `visibilityState=hidden` 期间
+ResizeObserver 不回调，`--dsh-tabs-h` 会停在首帧的 9px（框架 `padding-top:49px`）。点 **Set up later**
+或完成登录让工作区可见后，回调触发并校正为 37px / 77px。欢迎页在时横条不可见，所以用户看到的是校正后
+的状态；正常已登录启动也不会经过这段隐藏期。如果要更稳，可在 `visibilitychange` 时补一次重测（本次未做）。
+
+**Desktop 部署**：打包版 Desktop 用自带的 Host 和 `$DSH_HOME/profiles/desktop`，不自动跟随 Windows
+Web 宿主 5001 的插件更新；修复要装进那个 profile（本次验证用的就是这条路径）。另：Windows Web 宿主
+（profile 链接本仓库、端口 5001）在 `client.js` 换入后，boot HTML 的插件组 rev 从
+`c77d9ae4e9b7` 变为 `51ddc4d1fe5f`，新 rev 的 bundle 含 7 处 `dsh-tabs-top`——浏览器侧刷新即取新字节。
+
+**未验证**：macOS Desktop、Windows 全屏下的 caption 高度、其他 Desktop/DSH 版本、Linux Desktop。
 
 ## DSH 0.2.2 的响应式侧边栏与顶部横条的冲突（2026-11-09）
 

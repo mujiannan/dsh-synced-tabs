@@ -486,8 +486,11 @@ window.__ModuleLoader__.load({
     // 颜色必须写成 `var(--dsw-…)` 字面量：P0-8 的发布门禁就是按源码里的字面量核验的，别抽成拼接函数。
     const FOCUS = 'outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:-2px';
     const CSS = [
-      '[data-dsh-tabs]{box-sizing:border-box;padding-top:var(--dsh-tabs-h,38px)}',
-      '.dshtabs{position:absolute;top:0;left:0;right:0;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:4px 8px;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);background:var(--dsw-specific-sidebar-fill);border-bottom:0.5px solid var(--dsw-alias-border-l2)}',
+      // `--dsh-tabs-top` 是横条上沿的窗口 chrome 内缩（浏览器里 0，桌面端由下面的宽屏规则换成
+      // 宿主公布的 caption 高度）。**必须同时进框架 padding**：横条是绝对定位的，框架不多留这一段，
+      // 内容就会被横条盖住。
+      '[data-dsh-tabs]{box-sizing:border-box;--dsh-tabs-top:0px;padding-top:calc(var(--dsh-tabs-top) + var(--dsh-tabs-h,38px))}',
+      '.dshtabs{position:absolute;top:var(--dsh-tabs-top,0px);left:0;right:0;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:4px 8px;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);background:var(--dsw-specific-sidebar-fill);border-bottom:0.5px solid var(--dsw-alias-border-l2)}',
       '.dshtabs-list{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}',
       '.dshtabs-list::-webkit-scrollbar{display:none}',
       '.dshtabs-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:200px;padding:4px 6px 4px 10px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}',
@@ -548,6 +551,18 @@ window.__ModuleLoader__.load({
       '.dshtabs-row-close{flex:none;align-self:center;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;line-height:1;cursor:pointer}',
       '.dshtabs-row-close:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.dshtabs-row-close:focus-visible{' + FOCUS + '}',
+      // ── 桌面端窗口 chrome（P2-7）：横条不能压在 caption strip 上 ──
+      // 原生层在窗口顶部画一条 strip：Windows 40px（`titleBarOverlay`）——左侧固定宿主的侧边栏/新建按钮、
+      // 中间是 Electron 应用菜单文字、右侧是窗口按钮；macOS 是 48px 交通灯条（全屏 20px）。它们不是 DOM，
+      // 躲不掉，所以横条落到 strip 下面。高度用宿主公布的变量（Windows `--dsh-windows-titlebar-height`，
+      // macOS `--dsh-frame-top-clearance`），对应本插件的 `--dsh-tabs-top`；只在宽屏生效（窄屏横条在底部）。
+      '@media (min-width:' + (NARROW_PX + 1) + 'px){'
+        + '[data-dsh-tabs]{--dsh-tabs-top:var(--dsh-windows-titlebar-height,var(--dsh-frame-top-clearance,0px))}'
+        // 宿主 `[data-windows-titlebar] .frame` 的 padding-top 是 0,2,0；这里必须到 0,2,1 才能把
+        // strip + 横条两段都算进框架 padding。不加这条，横条下移后内容会被横条盖住（桌面端专用接缝）。
+        + 'html[data-windows-titlebar] [data-dsh-tabs]{padding-top:calc(var(--dsh-tabs-top) + var(--dsh-tabs-h,38px))}'
+        // macOS 没有宿主那条更特异性的 padding 规则，通用规则已经带着 --dsh-tabs-top 生效，这里不重复。
+        + '}',
       // 窄屏覆盖：**必须排在最后**——媒体查询与普通规则同优先级，靠源码顺序决胜。
       // 隐藏非当前标签（`display:none` 同时把它们移出可访问性树与 Tab 次序）、隐藏工作区徽章与 ×
       // （手机上一格约 260px，色条已经表达归属；× 移到抽屉行里，避免 28px 的误触）。

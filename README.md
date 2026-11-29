@@ -33,7 +33,8 @@
 dsh plugin --profile web add dsh-synced-tabs
 ```
 
-装完重启（或让宿主重载插件）即可在 Web GUI 顶部看到标签栏。卸载：
+装完重启（或让宿主重载插件）即可在 Web GUI 顶部看到标签栏。Desktop 里标签栏落在窗口原生标题栏
+（Windows 的菜单/窗口按钮、macOS 的交通灯）下面一段，不压住它们。卸载：
 
 ```bash
 dsh plugin --profile web remove dsh-synced-tabs
